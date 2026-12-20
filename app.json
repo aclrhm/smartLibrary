@@ -1,24 +1,34 @@
 {
   "expo": {
-    "name": "smartdiary-frontend",
-    "slug": "smartdiary-frontend",
+    "name": "SmartDiary",
+    "slug": "smartdiary",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/logo.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
     },
+    "plugins": [
+      "./plugins/withGradleVersion",
+      "expo-font"
+    ],
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+        "foregroundImage": "./assets/logo.png",
+        "backgroundImage": "./assets/logo.png",
+        "monochromeImage": "./assets/logo.png"
+      },
+      "package": "com.smartdiary.app"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/logo.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "b6a227c1-4729-4574-b33b-e1ae8943a6fe"
+      }
     }
   }
 }
