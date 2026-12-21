@@ -1,47 +1,61 @@
 
-import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const API_URL_STORAGE_KEY = 'smartdiary_api_url';
 
-// Backend production Vercel
-const PRODUCTION_API_URL = 'https://smartlibrary-backend.vercel.app';
+// Backend Production
+const PRODUCTION_API_URL =
+  'https://smartlibrary-backend.vercel.app';
 
-// API key dari environment variable Expo
-const DEFAULT_API_KEY = process.env.EXPO_PUBLIC_API_KEY || '';
+// Environment Variables Expo
+const DEFAULT_API_KEY =
+  process.env.EXPO_PUBLIC_API_KEY || '';
+
+const DEFAULT_API_URL =
+  process.env.EXPO_PUBLIC_API_URL || PRODUCTION_API_URL;
 
 export function getDefaultBaseUrl() {
-  return (
-    process.env.EXPO_PUBLIC_API_URL ||
-    PRODUCTION_API_URL
-  ).replace(/\/+$/, '');
+  return DEFAULT_API_URL.replace(/\/+$/, '');
 }
 
 let cachedBaseUrl = null;
 
+// Ambil Base URL
 export async function getApiBaseUrl() {
-  if (cachedBaseUrl) return cachedBaseUrl;
+  if (cachedBaseUrl) {
+    return cachedBaseUrl;
+  }
 
   try {
-    const saved = await AsyncStorage.getItem(API_URL_STORAGE_KEY);
+    const saved = await AsyncStorage.getItem(
+      API_URL_STORAGE_KEY
+    );
+
     cachedBaseUrl = saved || getDefaultBaseUrl();
-  } catch {
+  } catch (error) {
     cachedBaseUrl = getDefaultBaseUrl();
   }
 
   return cachedBaseUrl;
 }
 
+// Ubah Base URL
 export async function setApiBaseUrl(url) {
-  const clean = String(url || '').trim().replace(/\/+$/, '');
+  const clean = String(url || '')
+    .trim()
+    .replace(/\/+$/, '');
 
   cachedBaseUrl = clean || getDefaultBaseUrl();
 
-  await AsyncStorage.setItem(API_URL_STORAGE_KEY, cachedBaseUrl);
+  await AsyncStorage.setItem(
+    API_URL_STORAGE_KEY,
+    cachedBaseUrl
+  );
 
   return cachedBaseUrl;
 }
 
+// Request API
 async function request(
   path,
   {
@@ -53,66 +67,87 @@ async function request(
 ) {
   const baseUrl = await getApiBaseUrl();
 
+  if (!DEFAULT_API_KEY) {
+    throw new Error(
+      'API Key tidak ditemukan. Periksa EXPO_PUBLIC_API_KEY pada Environment Variables Expo.'
+    );
+  }
+
   const headers = {
     'Content-Type': 'application/json',
+    'x-api-key': DEFAULT_API_KEY,
   };
-
-  if (DEFAULT_API_KEY) {
-    headers['x-api-key'] = DEFAULT_API_KEY;
-  }
 
   if (pin) {
     headers['x-journal-pin'] = pin;
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  const timer = setTimeout(
+    () => controller.abort(),
+    timeoutMs
+  );
 
   try {
-    const res = await fetch(`${baseUrl}${path}`, {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal: controller.signal,
-    });
+    const response = await fetch(
+      `${baseUrl}${path}`,
+      {
+        method,
+        headers,
+        body:
+          body !== undefined
+            ? JSON.stringify(body)
+            : undefined,
+        signal: controller.signal,
+      }
+    );
 
-    const data = await res.json().catch(() => ({}));
+    const data = await response
+      .json()
+      .catch(() => ({}));
 
-    if (!res.ok) {
-      const err = new Error(
-        data.error || `Request failed (${res.status})`
+    if (!response.ok) {
+      const error = new Error(
+        data.error || `Request failed (${response.status})`
       );
 
-      err.status = res.status;
-      err.payload = data;
+      error.status = response.status;
+      error.payload = data;
 
-      throw err;
+      throw error;
     }
 
     return data;
-  } catch (err) {
-    if (err.name === 'AbortError') {
-      throw new Error(`Koneksi timeout ke ${baseUrl}.`);
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      throw new Error(
+        `Koneksi timeout ke ${baseUrl}.`
+      );
     }
 
     if (
-      err.message === 'Network request failed' ||
-      err instanceof TypeError
+      error.message === 'Network request failed' ||
+      error instanceof TypeError
     ) {
       throw new Error(
         `Tidak dapat terhubung ke ${baseUrl}. Periksa koneksi internet.`
       );
     }
 
-    throw err;
+    throw error;
   } finally {
     clearTimeout(timer);
   }
 }
 
+// API Endpoints
 export const api = {
-  health: () => request('/health'),
+  // Health Check
+  health: () =>
+    request('/health'),
 
+  // Journal Entries
   fetchEntries: (pin = '') =>
     request('/api/entries', { pin }),
 
@@ -139,6 +174,7 @@ export const api = {
       pin,
     }),
 
+  // Media
   compressPreview: (payload) =>
     request('/api/media/compress', {
       method: 'POST',
@@ -146,7 +182,8 @@ export const api = {
       timeoutMs: 25000,
     }),
 
-  fetchGallery: () => request('/api/media'),
+  fetchGallery: () =>
+    request('/api/media'),
 
   exportZipBase64: (entryId) =>
     request('/api/media/export-zip?format=base64', {
@@ -160,12 +197,14 @@ export const api = {
       method: 'POST',
     }),
 
+  // Seed Data
   seedSamples: () =>
     request('/api/seed', {
       method: 'POST',
       body: { force: true },
     }),
 
+  // Settings
   fetchSettings: () =>
     request('/api/settings'),
 
@@ -175,6 +214,7 @@ export const api = {
       body: settings,
     }),
 
+  // Security & PIN
   fetchSecurityStatus: () =>
     request('/api/security/status'),
 
@@ -196,8 +236,10 @@ export const api = {
       body: payload,
     }),
 
+  // Media Download URL
   async getMediaDownloadUrl(mediaId) {
     const baseUrl = await getApiBaseUrl();
+
     return `${baseUrl}/api/media/${mediaId}/download`;
   },
 };
